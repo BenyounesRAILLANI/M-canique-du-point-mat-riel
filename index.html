@@ -42,7 +42,7 @@ h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.
 .stage,.panel{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:14px}
 .stage{display:flex;flex-direction:column;gap:14px;min-width:0}
 .panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
-@media (max-width:880px){
+@media (max-width:639px),(max-width:880px) and (orientation:portrait){
   .layout{grid-template-columns:1fr;gap:14px}
   .panel{position:static}
   /* sur petit écran : visualisation principale, puis réglages, puis le reste */
@@ -60,7 +60,7 @@ h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.
 .plot.square{aspect-ratio:1/1}
 .plot.tall{aspect-ratio:4/3}
 .plot.wide{aspect-ratio:2/1}
-.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .cap{font-size:13px;color:var(--muted);margin:2px 2px 0;font-family:var(--serif);font-style:italic}
 .figure{display:flex;flex-direction:column;gap:2px;min-width:0}
 
@@ -176,6 +176,61 @@ footer{margin:22px auto 26px;color:var(--muted);font-size:12.5px;text-align:cent
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.4s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.live::before,.notebook tr.new td{animation:none}}
+
+/* ===================== Téléphones et tablettes ===================== */
+/* boutons de vue des scènes 3D */
+.viewctl{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:2}
+.viewctl button{width:32px;height:32px;padding:0;border:1px solid var(--rule);border-radius:6px;background:rgba(255,255,255,.92);color:var(--main-dark);font:600 18px/1 var(--sans);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.viewctl button:active{background:var(--main-light)}
+.seg button,.btn{touch-action:manipulation}
+
+/* paysage étroit (téléphone tourné) : figure et réglages côte à côte */
+@media (min-width:640px) and (max-width:880px) and (orientation:landscape){
+  .layout{grid-template-columns:minmax(0,1fr) 270px;gap:12px}
+  .panel{max-height:calc(100vh - 24px);overflow:auto}
+}
+
+/* portrait : la figure principale reste visible pendant qu'on règle les curseurs */
+@media (max-width:639px),(max-width:880px) and (orientation:portrait){
+  body{font-size:14.5px}
+  .wrap{padding:0 10px}
+  .sim-header .wrap{padding-top:12px;padding-bottom:10px}
+  .kicker{font-size:11px}
+  .objectif,.observe{margin-top:10px}
+  .objectif .box,.observe .box{padding:10px 12px}
+  .objectif h2,.observe h2{font-size:16.5px}
+  .layout{margin-top:10px}
+  .stage>*,.panel{min-width:0}
+  .panel{padding:12px}
+  .lead{position:sticky;top:0;z-index:5;background:var(--card);margin:0 -10px;padding:6px 10px 4px;
+        border-bottom:1px solid var(--rule);box-shadow:0 6px 10px -8px rgba(60,30,15,.35)}
+  .lead .plot{aspect-ratio:auto;height:min(46vh,92vw);height:min(46svh,92vw);min-height:190px}
+  .lead .plot.wide{height:min(34vh,56vw);height:min(34svh,56vw);min-height:160px}
+  .lead .cap{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .row2.keep2{grid-template-columns:1fr 1fr;gap:8px}
+  .row2.keep2 .plot{height:auto;aspect-ratio:1/1;min-height:0}
+  .row2.keep2 .cap{-webkit-line-clamp:3}
+  .seg{gap:3px}
+  .seg button{font-size:13px;padding:6px 6px;min-height:38px}
+  .readout{font-size:13px}
+  .readout th,.readout td{padding:5px 4px}
+  .eq{font-size:15px;overflow-x:auto}
+  .notebook .scroll{max-height:220px}
+}
+
+/* écrans tactiles : cibles plus grandes */
+@media (pointer:coarse){
+  input[type=range]{height:34px}
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px}
+  input[type=range]::-webkit-slider-runnable-track{height:5px}
+  .ctrl label,.ctrl output{font-size:15px}
+  .check{padding:5px 0 5px 32px;font-size:15px}
+  .check input{width:20px;height:20px;top:6px}
+  .btn{min-height:42px;padding:8px 16px;font-size:15px}
+  input[type=number],select{font-size:16px;padding:8px 10px}  /* évite le zoom automatique sur iOS */
+  .viewctl button{width:38px;height:38px;font-size:20px}
+}
 
 .list{list-style:none;padding:0;margin:0} .list li{border-bottom:1px solid var(--rule)}
 .list a{display:block;padding:10px 4px;color:var(--ink);text-decoration:none} .list a:hover{background:var(--main-faint);color:var(--main)}

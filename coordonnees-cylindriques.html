@@ -47,7 +47,7 @@ h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.
 .stage,.panel{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:14px}
 .stage{display:flex;flex-direction:column;gap:14px;min-width:0}
 .panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
-@media (max-width:880px){
+@media (max-width:639px),(max-width:880px) and (orientation:portrait){
   .layout{grid-template-columns:1fr;gap:14px}
   .panel{position:static}
   /* sur petit écran : visualisation principale, puis réglages, puis le reste */
@@ -65,7 +65,7 @@ h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.
 .plot.square{aspect-ratio:1/1}
 .plot.tall{aspect-ratio:4/3}
 .plot.wide{aspect-ratio:2/1}
-.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .cap{font-size:13px;color:var(--muted);margin:2px 2px 0;font-family:var(--serif);font-style:italic}
 .figure{display:flex;flex-direction:column;gap:2px;min-width:0}
 
@@ -182,6 +182,61 @@ footer{margin:22px auto 26px;color:var(--muted);font-size:12.5px;text-align:cent
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.live::before,.notebook tr.new td{animation:none}}
 
+/* ===================== Téléphones et tablettes ===================== */
+/* boutons de vue des scènes 3D */
+.viewctl{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:2}
+.viewctl button{width:32px;height:32px;padding:0;border:1px solid var(--rule);border-radius:6px;background:rgba(255,255,255,.92);color:var(--main-dark);font:600 18px/1 var(--sans);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.viewctl button:active{background:var(--main-light)}
+.seg button,.btn{touch-action:manipulation}
+
+/* paysage étroit (téléphone tourné) : figure et réglages côte à côte */
+@media (min-width:640px) and (max-width:880px) and (orientation:landscape){
+  .layout{grid-template-columns:minmax(0,1fr) 270px;gap:12px}
+  .panel{max-height:calc(100vh - 24px);overflow:auto}
+}
+
+/* portrait : la figure principale reste visible pendant qu'on règle les curseurs */
+@media (max-width:639px),(max-width:880px) and (orientation:portrait){
+  body{font-size:14.5px}
+  .wrap{padding:0 10px}
+  .sim-header .wrap{padding-top:12px;padding-bottom:10px}
+  .kicker{font-size:11px}
+  .objectif,.observe{margin-top:10px}
+  .objectif .box,.observe .box{padding:10px 12px}
+  .objectif h2,.observe h2{font-size:16.5px}
+  .layout{margin-top:10px}
+  .stage>*,.panel{min-width:0}
+  .panel{padding:12px}
+  .lead{position:sticky;top:0;z-index:5;background:var(--card);margin:0 -10px;padding:6px 10px 4px;
+        border-bottom:1px solid var(--rule);box-shadow:0 6px 10px -8px rgba(60,30,15,.35)}
+  .lead .plot{aspect-ratio:auto;height:min(46vh,92vw);height:min(46svh,92vw);min-height:190px}
+  .lead .plot.wide{height:min(34vh,56vw);height:min(34svh,56vw);min-height:160px}
+  .lead .cap{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .row2.keep2{grid-template-columns:1fr 1fr;gap:8px}
+  .row2.keep2 .plot{height:auto;aspect-ratio:1/1;min-height:0}
+  .row2.keep2 .cap{-webkit-line-clamp:3}
+  .seg{gap:3px}
+  .seg button{font-size:13px;padding:6px 6px;min-height:38px}
+  .readout{font-size:13px}
+  .readout th,.readout td{padding:5px 4px}
+  .eq{font-size:15px;overflow-x:auto}
+  .notebook .scroll{max-height:220px}
+}
+
+/* écrans tactiles : cibles plus grandes */
+@media (pointer:coarse){
+  input[type=range]{height:34px}
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px}
+  input[type=range]::-webkit-slider-runnable-track{height:5px}
+  .ctrl label,.ctrl output{font-size:15px}
+  .check{padding:5px 0 5px 32px;font-size:15px}
+  .check input{width:20px;height:20px;top:6px}
+  .btn{min-height:42px;padding:8px 16px;font-size:15px}
+  input[type=number],select{font-size:16px;padding:8px 10px}  /* évite le zoom automatique sur iOS */
+  .viewctl button{width:38px;height:38px;font-size:20px}
+}
+
 
 </style>
 </head>
@@ -199,7 +254,7 @@ footer{margin:22px auto 26px;color:var(--muted);font-size:12.5px;text-align:cent
 <div class="layout">
   <div class="stage">
     <div class="seg" id="md"><button data-v="rep" data-default>Repérage et élément de volume</button><button data-v="mvt">Mouvement hélicoïdal</button></div>
-    <div class="figure"><div class="plot tall" id="sc"></div><div class="cap">Scène 3D (glisser pour tourner). Cylindre de rayon <i>r</i> passant par <i>M</i> ; projection <i>m</i> de <i>M</i> sur le plan (<i>Oxy</i>).</div></div>
+    <div class="figure lead"><div class="plot tall" id="sc"></div><div class="cap">Scène 3D (glisser pour tourner). Cylindre de rayon <i>r</i> passant par <i>M</i> ; projection <i>m</i> de <i>M</i> sur le plan (<i>Oxy</i>).</div></div>
     <div class="row2">
       <table class="readout" id="ro"></table>
       <div><div id="mt"></div><div class="note" style="margin-top:6px" id="mtn">Rapport d<i>V</i><sub>approché</sub> / <i>V</i><sub>exact</sub> (idéalement 1).</div></div>
@@ -361,7 +416,7 @@ function richParse(s) {
   flush(); return segs;
 }
 function richText(ctx, s, x, y, o = {}) {
-  const size = o.size || 13, fam = o.font || 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif';
+  const size = (o.size || 13) * (ctx.fs || 1), fam = o.font || 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif';
   const segs = richParse(String(s));
   const font = (sg) => `${sg.it ? "italic " : ""}${o.bold ? "600 " : ""}${sg.lvl ? Math.round(size * 0.72) : size}px ${fam}`;
   let w = 0; segs.forEach(sg => { ctx.font = font(sg); sg.w = ctx.measureText(sg.t).width; w += sg.w; });
@@ -421,6 +476,7 @@ class Scene {
     this.W = r.width; this.H = r.height;
     this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d);
     this.ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.ctx.fs = r.width < 420 ? 0.84 : r.width < 560 ? 0.92 : 1;   // textes un peu plus petits sur téléphone
     this.render();
   }
   update() { if (this._queued) return; this._queued = true; requestAnimationFrame(() => { this._queued = false; this.render(); }); }
@@ -573,6 +629,7 @@ function loop(step) {
 /* ---------- Glisser sur un graphique ---------- */
 function draggable(plot, { hit, move, end }) {
   let active = null;
+  plot.cv.style.touchAction = "none";
   plot.cv.addEventListener("pointerdown", ev => {
     const [px, py] = plot.pointer(ev); const h = hit(px, py);
     if (h !== null && h !== undefined && h !== false) { active = h; plot.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); move(active, plot.invX(px), plot.invY(py)); }
@@ -788,14 +845,35 @@ class View3D extends Scene {
     super(container);
     this.az = o.az == null ? 25 : o.az; this.elv = o.el == null ? 22 : o.el; this.zoom = o.zoom || 1; this.span = o.span || 5;
     this.oy = o.oy || 0.1;
-    let drag = null;
-    this.cv.style.cursor = "grab";
-    this.cv.addEventListener("pointerdown", ev => { drag = [ev.clientX, ev.clientY, this.az, this.elv]; this.cv.setPointerCapture(ev.pointerId); this.cv.style.cursor = "grabbing"; });
-    this.cv.addEventListener("pointermove", ev => { if (!drag) return; this.az = drag[2] - (ev.clientX - drag[0]) * 0.5; this.elv = clamp(drag[3] + (ev.clientY - drag[1]) * 0.4, -5, 89); this.update(); });
-    const up = () => { drag = null; this.cv.style.cursor = "grab"; };
+    this.cv.style.cursor = "grab"; this.cv.style.touchAction = "none";
+    if (o.phoneZoom && this.el.getBoundingClientRect().width < 560) this.zoom *= o.phoneZoom;   // téléphone : scène agrandie
+    this.z0 = this.zoom; this.az0 = this.az; this.el0 = this.elv;
+    const pts = new Map(); let drag = null, pinch = null;
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    this.cv.addEventListener("pointerdown", ev => {
+      pts.set(ev.pointerId, [ev.clientX, ev.clientY]); this.cv.setPointerCapture(ev.pointerId);
+      if (pts.size === 2) { drag = null; pinch = [dist(), this.zoom]; }
+      else if (pts.size === 1) { drag = [ev.clientX, ev.clientY, this.az, this.elv]; this.cv.style.cursor = "grabbing"; }
+    });
+    this.cv.addEventListener("pointermove", ev => {
+      if (!pts.has(ev.pointerId)) return; pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (pinch && pts.size >= 2) { this.setZoom(pinch[1] * dist() / Math.max(pinch[0], 1)); return; }
+      if (!drag) return; this.az = drag[2] - (ev.clientX - drag[0]) * 0.5; this.elv = clamp(drag[3] + (ev.clientY - drag[1]) * 0.4, -5, 89); this.update();
+    });
+    const up = ev => { pts.delete(ev.pointerId); pinch = null; drag = null; this.cv.style.cursor = "grab";
+      if (pts.size === 1) { const [p] = [...pts.values()]; drag = [p[0], p[1], this.az, this.elv]; } };
     this.cv.addEventListener("pointerup", up); this.cv.addEventListener("pointercancel", up);
+    this.cv.addEventListener("wheel", ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); this.setZoom(this.zoom * Math.exp(-ev.deltaY * 0.004)); }, { passive: false });
+    this.cv.addEventListener("dblclick", () => this.reset());
+    // boutons zoom / réinitialisation de la vue
+    const bar = document.createElement("div"); bar.className = "viewctl";
+    [["+", "Zoomer", () => this.setZoom(this.zoom * 1.25)], ["\u2212", "Dézoomer", () => this.setZoom(this.zoom / 1.25)], ["\u27F2", "Vue initiale", () => this.reset()]]
+      .forEach(([t, l, fn]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = l; b.setAttribute("aria-label", l); b.addEventListener("click", fn); bar.appendChild(b); });
+    this.el.appendChild(bar);
     this._resize();
   }
+  setZoom(z) { this.zoom = clamp(z, 0.4, 5); this.update(); }
+  reset() { this.zoom = this.z0; this.az = this.az0; this.elv = this.el0; this.update(); }
   get s() { return Math.min(this.W, this.H) / this.span * this.zoom; }
   /** projection : [px, py, profondeur] */
   P(p) {
@@ -922,7 +1000,7 @@ const anim = loop(dt => { if (mode !== "mvt") { anim.stop(); return; }
 ["r", "th", "z", "dr", "dt", "dz", "om", "vz"].forEach(id => $("#" + id).addEventListener("input", () => { if (id === "r") trail = []; upd(); }));
 ["cb", "cp", "cv", "ca"].forEach(id => $("#" + id).addEventListener("change", upd));
 $("#go").addEventListener("click", () => { anim.toggle(); $("#go").textContent = anim.running ? "Pause" : "Reprendre"; });
-$("#reset").addEventListener("click", () => { resetControls(); mode = "rep"; $("#gel").hidden = false; $("#cth").hidden = $("#cz").hidden = false; $("#gmv").hidden = true; sc.az = 25; sc.elv = 22; trail = []; upd(); });
+$("#reset").addEventListener("click", () => { resetControls(); mode = "rep"; $("#gel").hidden = false; $("#cth").hidden = $("#cz").hidden = false; $("#gmv").hidden = true; sc.reset(); trail = []; upd(); });
 upd();
 </script>
 </body>

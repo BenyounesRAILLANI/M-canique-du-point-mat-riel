@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulations interactives — Mécanique du point matériel</title>
+<style>/* =====================================================================
+   Simulations — Physique 1 : Mécanique du point matériel (FS Oujda, filière BG)
+   Feuille de style commune (identité graphique du polycopié : brun)
+   ===================================================================== */
+:root{
+  --main:#8B4A2B; --main-dark:#5E301A; --main-soft:#B07A5C;
+  --main-light:#F6EFE9; --main-faint:#FBF7F3; --rule:#E2D2C6;
+  --ink:#262626; --muted:#6E6A66; --hot:#B03A2E; --cold:#2E648F;
+  --ok:#3D7A4E; --bg:#FCFAF8; --card:#FFFFFF;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"TeX Gyre Pagella","URW Palladio L",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --radius:6px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* En-tête */
+.sim-header{border-bottom:1px solid var(--rule);background:var(--card)}
+.sim-header .wrap{padding-top:18px;padding-bottom:14px}
+.kicker{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kicker b{color:var(--main);font-weight:600}
+h1{font-family:var(--serif);font-weight:600;color:var(--main);font-size:clamp(22px,3.2vw,30px);line-height:1.2;margin:6px 0 0}
+h2{font-family:var(--serif);font-weight:600;color:var(--main);font-size:18px;margin:0 0 8px}
+h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.5px;margin:0 0 6px}
+
+/* Objectif / À observer */
+.objectif,.observe{margin:16px auto 0}
+.objectif .box,.observe .box{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--main);border-radius:var(--radius);padding:12px 16px}
+.objectif p{margin:0}
+.observe ul{margin:0;padding-left:20px}
+.observe li{margin:3px 0}
+.observe li::marker{color:var(--main)}
+
+/* Mise en page principale */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;margin-top:16px;align-items:start}
+.stage,.panel{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:14px}
+.stage{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+@media (max-width:880px){
+  .layout{grid-template-columns:1fr;gap:14px}
+  .panel{position:static}
+  /* sur petit écran : visualisation principale, puis réglages, puis le reste */
+  .stage{display:contents}
+  .stage>*{order:2}
+  .stage>:first-child,.stage>.seg:first-child+*{order:0}
+  .panel{order:1}
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media (max-width:640px){.row2,.row3{grid-template-columns:1fr}}
+
+/* Graphiques */
+.plot{position:relative;width:100%;aspect-ratio:16/10;min-height:200px}
+.plot.square{aspect-ratio:1/1}
+.plot.tall{aspect-ratio:4/3}
+.plot.wide{aspect-ratio:2/1}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.cap{font-size:13px;color:var(--muted);margin:2px 2px 0;font-family:var(--serif);font-style:italic}
+.figure{display:flex;flex-direction:column;gap:2px;min-width:0}
+
+/* Contrôles */
+.group{display:flex;flex-direction:column;gap:10px}
+.group+.group{border-top:1px solid var(--rule);padding-top:12px}
+.ctrl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.ctrl label{font-size:14px}
+.ctrl output{font-variant-numeric:tabular-nums;font-size:14px;color:var(--main-dark);font-weight:600;text-align:right;white-space:nowrap}
+.ctrl input[type=range]{grid-column:1/-1;width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--main);border:2px solid #fff;box-shadow:0 0 0 1px var(--main);margin-top:-7px;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--main);border:2px solid #fff;box-shadow:0 0 0 1px var(--main);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--main-soft);outline-offset:2px}
+input[type=number],select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:#fff;color:var(--ink);width:100%}
+select:focus,input[type=number]:focus{outline:2px solid var(--main-soft);outline-offset:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:4px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:4px;border:1px solid var(--main);background:#fff;color:var(--main);cursor:pointer;min-height:36px}
+.btn.primary{background:var(--main);color:#fff}
+.btn:hover{filter:brightness(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.check{display:block;position:relative;padding-left:26px;font-size:14px;cursor:pointer;line-height:1.4}
+.check input{accent-color:var(--main);width:16px;height:16px;position:absolute;left:0;top:1px;margin:0}
+
+/* Valeurs et formules */
+.readout{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.readout th,.readout td{padding:4px 6px;border-bottom:1px solid var(--rule);text-align:right}
+.readout th:first-child,.readout td:first-child{text-align:left}
+.readout th{font-weight:600;color:var(--main-dark);font-size:13px}
+.readout tr:last-child td{border-bottom:none}
+.eq{font-family:var(--serif);font-size:16px;background:var(--main-faint);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;text-align:center;line-height:1.7}
+.eq i{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;line-height:1.15}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kpi div{background:var(--main-faint);border:1px solid var(--rule);border-radius:4px;padding:6px 8px}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--rule);color:var(--muted);background:#fff}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.tag.warn{border-color:var(--hot);color:var(--hot)}
+.note{font-size:13px;color:var(--muted)}
+.hot{color:var(--hot)}.cold{color:var(--cold)}.main{color:var(--main)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+footer{margin:22px auto 26px;color:var(--muted);font-size:12.5px;text-align:center}
+
+/* ===================== Laboratoire numérique ===================== */
+.protocol{margin:12px auto 0;background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:10px 16px}
+.protocol summary{cursor:pointer;font-family:var(--serif);font-weight:600;color:var(--main);font-size:17px;list-style:none}
+.protocol summary::-webkit-details-marker{display:none}
+.protocol summary::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .15s}
+.protocol[open] summary::before{transform:rotate(90deg)}
+.protocol ol{margin:8px 0 2px;padding-left:0;counter-reset:st;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.protocol li{counter-increment:st;background:var(--main-faint);border:1px solid var(--rule);border-radius:5px;padding:8px 10px 8px 38px;position:relative;font-size:14px}
+.protocol li::before{content:counter(st);position:absolute;left:10px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--main);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.protocol li b{color:var(--main-dark)}
+
+/* hypothèses / conditions activables */
+.hyps{display:flex;flex-direction:column;gap:6px}
+.hyp{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.hyp .t{font-size:14px;font-weight:600;line-height:1.3}
+.hyp .d{grid-column:2;font-size:12.5px;color:var(--muted);line-height:1.35}
+.hyp.off{background:#FDF3EF;border-color:#E9B9A6}
+.hyp.off .t{color:var(--hot)}
+.switch{-webkit-appearance:none;appearance:none;width:36px;height:20px;border-radius:10px;background:#cfc6bf;position:relative;cursor:pointer;margin:0;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.switch:checked{background:var(--ok)}
+.switch:checked::after{left:18px}
+.switch:focus-visible{outline:2px solid var(--main-soft);outline-offset:2px}
+.sub{padding-left:46px}
+
+/* jauge d'écart au modèle */
+.meter{position:relative;padding:4px 0 0}
+.meter .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meter .lab span{font-size:13px;color:var(--muted)}
+.meter .lab b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:700}
+.meter .track{position:relative;height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#E7B8AE,#F3E1C9 30%,#D7EBDD 46%,#D7EBDD 54%,#F3E1C9 70%,#E7B8AE)}
+.meter .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.meter .mk{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--main-dark);transform:translateX(-2px);transition:left .2s}
+.meter .err{position:absolute;top:3px;height:6px;border-radius:3px;background:rgba(94,48,26,.35)}
+.meter .ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.verdict{font-size:13px;padding:5px 8px;border-radius:5px;background:var(--main-faint);border:1px solid var(--rule)}
+.verdict.ok{border-color:#9CC9A9;background:#EEF7F1;color:#2D6A3E}
+.verdict.warn{border-color:#E4B9A9;background:#FDF3EF;color:#9A3426}
+
+/* carnet de mesures */
+.notebook{margin:16px auto 0;background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:12px 16px}
+.notebook .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.notebook .head h2{margin:0}
+.notebook .scroll{max-height:280px;overflow:auto;border-top:1px solid var(--rule)}
+.notebook table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.notebook th{position:sticky;top:0;background:var(--card);color:var(--main-dark);font-weight:600;text-align:right;padding:6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.notebook td{text-align:right;padding:5px 6px;border-bottom:1px solid #F0E6DF;white-space:nowrap}
+.notebook th:first-child,.notebook td:first-child{text-align:left}
+.notebook tr.new td{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:#F3E3D6}to{background:transparent}}
+.notebook .empty{color:var(--muted);font-size:13px;padding:8px 2px}
+.btn.sm{font-size:13px;padding:5px 10px;min-height:30px}
+.pill{display:inline-block;font-size:11.5px;padding:1px 6px;border-radius:9px;border:1px solid var(--rule);background:#fff;color:var(--muted);margin:0 1px}
+.pill.on{border-color:#9CC9A9;color:#2D6A3E;background:#EEF7F1}
+.pill.off{border-color:#E4B9A9;color:#9A3426;background:#FDF3EF}
+.stat{font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-weight:400}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.live::before,.notebook tr.new td{animation:none}}
+
+.list{list-style:none;padding:0;margin:0} .list li{border-bottom:1px solid var(--rule)}
+.list a{display:block;padding:10px 4px;color:var(--ink);text-decoration:none} .list a:hover{background:var(--main-faint);color:var(--main)}
+.sec{display:inline-block;min-width:64px;color:var(--main);font-weight:600;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:14px 18px;margin-top:16px}
+</style></head><body>
+<header class="sim-header"><div class="wrap"><div class="kicker">Physique 1 — <b>Partie 2 : Mécanique du point matériel</b> · Filière BG</div>
+<h1>Simulations interactives du cours</h1></div></header>
+<main class="wrap">
+<div class="card"><h2>Chapitre 1 — Notions mathématiques</h2><ul class="list"><li><a href="produit-vectoriel.html"><span class="sec">1.3.4</span> Produit scalaire et produit vectoriel</a></li></ul></div>
+<div class="card"><h2>Chapitre 2 — Cinématique du point matériel</h2><ul class="list"><li><a href="vitesse-acceleration.html"><span class="sec">2.1.4</span> Vecteurs vitesse et accélération le long d&#x27;une trajectoire</a></li><li><a href="coordonnees-polaires.html"><span class="sec">2.2.2</span> Base polaire mobile et composantes de la vitesse</a></li><li><a href="coordonnees-cylindriques.html"><span class="sec">2.2.3</span> Coordonnées cylindriques, base locale et élément de volume</a></li><li><a href="coordonnees-spheriques.html"><span class="sec">2.2.4</span> Coordonnées sphériques, base locale et élément de volume</a></li><li><a href="base-de-frenet.html"><span class="sec">2.2.5</span> Base de Frenet et cercle osculateur</a></li><li><a href="composition-mouvements.html"><span class="sec">2.3.5</span> Mouvement relatif sur un plateau tournant</a></li></ul></div>
+<div class="card"><h2>Chapitre 3 — Dynamique du point matériel</h2><ul class="list"><li><a href="plan-incline-frottement.html"><span class="sec">3.4.2</span> Solide sur un plan incliné avec frottement</a></li></ul></div>
+<div class="card"><h2>Chapitre 4 — Travail, puissance et énergie</h2><ul class="list"><li><a href="energie-mecanique.html"><span class="sec">4.3.3</span> Échanges entre énergies cinétique et potentielle</a></li></ul></div>
+</main>
+<footer class="wrap">Prof. B. Raillani · Faculté des Sciences d'Oujda, Université Mohammed Premier · 2026–2027</footer>
+</body></html>

@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Visualiser dans l&#x27;espace deux vecteurs a et b, leur produit scalaire a·b = ‖a‖‖b‖cos α et leur produit vectoriel a ∧ b&amp;nbsp;: un vecteur orthogonal au plan (a, b), formant un trièdre direct, de norme égale à l&#x27;aire du parallélogramme construit sur a et b.">
+<title>Produit scalaire et produit vectoriel — Simulation · Mécanique</title>
+<style>
+/* =====================================================================
+   Simulations — Physique 1 : Mécanique du point matériel (FS Oujda, filière BG)
+   Feuille de style commune (identité graphique du polycopié : brun)
+   ===================================================================== */
+:root{
+  --main:#8B4A2B; --main-dark:#5E301A; --main-soft:#B07A5C;
+  --main-light:#F6EFE9; --main-faint:#FBF7F3; --rule:#E2D2C6;
+  --ink:#262626; --muted:#6E6A66; --hot:#B03A2E; --cold:#2E648F;
+  --ok:#3D7A4E; --bg:#FCFAF8; --card:#FFFFFF;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"TeX Gyre Pagella","URW Palladio L",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --radius:6px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* En-tête */
+.sim-header{border-bottom:1px solid var(--rule);background:var(--card)}
+.sim-header .wrap{padding-top:18px;padding-bottom:14px}
+.kicker{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kicker b{color:var(--main);font-weight:600}
+h1{font-family:var(--serif);font-weight:600;color:var(--main);font-size:clamp(22px,3.2vw,30px);line-height:1.2;margin:6px 0 0}
+h2{font-family:var(--serif);font-weight:600;color:var(--main);font-size:18px;margin:0 0 8px}
+h3{font-family:var(--serif);font-weight:600;color:var(--main-dark);font-size:15.5px;margin:0 0 6px}
+
+/* Objectif / À observer */
+.objectif,.observe{margin:16px auto 0}
+.objectif .box,.observe .box{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--main);border-radius:var(--radius);padding:12px 16px}
+.objectif p{margin:0}
+.observe ul{margin:0;padding-left:20px}
+.observe li{margin:3px 0}
+.observe li::marker{color:var(--main)}
+
+/* Mise en page principale */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;margin-top:16px;align-items:start}
+.stage,.panel{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:14px}
+.stage{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:14px}
+@media (max-width:880px){
+  .layout{grid-template-columns:1fr;gap:14px}
+  .panel{position:static}
+  /* sur petit écran : visualisation principale, puis réglages, puis le reste */
+  .stage{display:contents}
+  .stage>*{order:2}
+  .stage>:first-child,.stage>.seg:first-child+*{order:0}
+  .panel{order:1}
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media (max-width:640px){.row2,.row3{grid-template-columns:1fr}}
+
+/* Graphiques */
+.plot{position:relative;width:100%;aspect-ratio:16/10;min-height:200px}
+.plot.square{aspect-ratio:1/1}
+.plot.tall{aspect-ratio:4/3}
+.plot.wide{aspect-ratio:2/1}
+.plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.cap{font-size:13px;color:var(--muted);margin:2px 2px 0;font-family:var(--serif);font-style:italic}
+.figure{display:flex;flex-direction:column;gap:2px;min-width:0}
+
+/* Contrôles */
+.group{display:flex;flex-direction:column;gap:10px}
+.group+.group{border-top:1px solid var(--rule);padding-top:12px}
+.ctrl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.ctrl label{font-size:14px}
+.ctrl output{font-variant-numeric:tabular-nums;font-size:14px;color:var(--main-dark);font-weight:600;text-align:right;white-space:nowrap}
+.ctrl input[type=range]{grid-column:1/-1;width:100%}
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--main);border:2px solid #fff;box-shadow:0 0 0 1px var(--main);margin-top:-7px;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--main);border:2px solid #fff;box-shadow:0 0 0 1px var(--main);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--main-soft);outline-offset:2px}
+input[type=number],select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:#fff;color:var(--ink);width:100%}
+select:focus,input[type=number]:focus{outline:2px solid var(--main-soft);outline-offset:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--rule);background:#fff;color:var(--ink);border-radius:4px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font:inherit;font-size:14px;padding:7px 12px;border-radius:4px;border:1px solid var(--main);background:#fff;color:var(--main);cursor:pointer;min-height:36px}
+.btn.primary{background:var(--main);color:#fff}
+.btn:hover{filter:brightness(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.check{display:block;position:relative;padding-left:26px;font-size:14px;cursor:pointer;line-height:1.4}
+.check input{accent-color:var(--main);width:16px;height:16px;position:absolute;left:0;top:1px;margin:0}
+
+/* Valeurs et formules */
+.readout{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.readout th,.readout td{padding:4px 6px;border-bottom:1px solid var(--rule);text-align:right}
+.readout th:first-child,.readout td:first-child{text-align:left}
+.readout th{font-weight:600;color:var(--main-dark);font-size:13px}
+.readout tr:last-child td{border-bottom:none}
+.eq{font-family:var(--serif);font-size:16px;background:var(--main-faint);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;text-align:center;line-height:1.7}
+.eq i{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;line-height:1.15}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kpi div{background:var(--main-faint);border:1px solid var(--rule);border-radius:4px;padding:6px 8px}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--rule);color:var(--muted);background:#fff}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.tag.warn{border-color:var(--hot);color:var(--hot)}
+.note{font-size:13px;color:var(--muted)}
+.hot{color:var(--hot)}.cold{color:var(--cold)}.main{color:var(--main)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+
+footer{margin:22px auto 26px;color:var(--muted);font-size:12.5px;text-align:center}
+
+/* ===================== Laboratoire numérique ===================== */
+.protocol{margin:12px auto 0;background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:10px 16px}
+.protocol summary{cursor:pointer;font-family:var(--serif);font-weight:600;color:var(--main);font-size:17px;list-style:none}
+.protocol summary::-webkit-details-marker{display:none}
+.protocol summary::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .15s}
+.protocol[open] summary::before{transform:rotate(90deg)}
+.protocol ol{margin:8px 0 2px;padding-left:0;counter-reset:st;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.protocol li{counter-increment:st;background:var(--main-faint);border:1px solid var(--rule);border-radius:5px;padding:8px 10px 8px 38px;position:relative;font-size:14px}
+.protocol li::before{content:counter(st);position:absolute;left:10px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--main);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.protocol li b{color:var(--main-dark)}
+
+/* hypothèses / conditions activables */
+.hyps{display:flex;flex-direction:column;gap:6px}
+.hyp{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.hyp .t{font-size:14px;font-weight:600;line-height:1.3}
+.hyp .d{grid-column:2;font-size:12.5px;color:var(--muted);line-height:1.35}
+.hyp.off{background:#FDF3EF;border-color:#E9B9A6}
+.hyp.off .t{color:var(--hot)}
+.switch{-webkit-appearance:none;appearance:none;width:36px;height:20px;border-radius:10px;background:#cfc6bf;position:relative;cursor:pointer;margin:0;flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.switch:checked{background:var(--ok)}
+.switch:checked::after{left:18px}
+.switch:focus-visible{outline:2px solid var(--main-soft);outline-offset:2px}
+.sub{padding-left:46px}
+
+/* jauge d'écart au modèle */
+.meter{position:relative;padding:4px 0 0}
+.meter .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meter .lab span{font-size:13px;color:var(--muted)}
+.meter .lab b{font-size:22px;font-variant-numeric:tabular-nums;font-weight:700}
+.meter .track{position:relative;height:12px;border-radius:6px;margin:6px 0 2px;background:linear-gradient(90deg,#E7B8AE,#F3E1C9 30%,#D7EBDD 46%,#D7EBDD 54%,#F3E1C9 70%,#E7B8AE)}
+.meter .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.meter .mk{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--main-dark);transform:translateX(-2px);transition:left .2s}
+.meter .err{position:absolute;top:3px;height:6px;border-radius:3px;background:rgba(94,48,26,.35)}
+.meter .ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.verdict{font-size:13px;padding:5px 8px;border-radius:5px;background:var(--main-faint);border:1px solid var(--rule)}
+.verdict.ok{border-color:#9CC9A9;background:#EEF7F1;color:#2D6A3E}
+.verdict.warn{border-color:#E4B9A9;background:#FDF3EF;color:#9A3426}
+
+/* carnet de mesures */
+.notebook{margin:16px auto 0;background:var(--card);border:1px solid var(--rule);border-radius:var(--radius);padding:12px 16px}
+.notebook .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.notebook .head h2{margin:0}
+.notebook .scroll{max-height:280px;overflow:auto;border-top:1px solid var(--rule)}
+.notebook table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.notebook th{position:sticky;top:0;background:var(--card);color:var(--main-dark);font-weight:600;text-align:right;padding:6px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.notebook td{text-align:right;padding:5px 6px;border-bottom:1px solid #F0E6DF;white-space:nowrap}
+.notebook th:first-child,.notebook td:first-child{text-align:left}
+.notebook tr.new td{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:#F3E3D6}to{background:transparent}}
+.notebook .empty{color:var(--muted);font-size:13px;padding:8px 2px}
+.btn.sm{font-size:13px;padding:5px 10px;min-height:30px}
+.pill{display:inline-block;font-size:11.5px;padding:1px 6px;border-radius:9px;border:1px solid var(--rule);background:#fff;color:var(--muted);margin:0 1px}
+.pill.on{border-color:#9CC9A9;color:#2D6A3E;background:#EEF7F1}
+.pill.off{border-color:#E4B9A9;color:#9A3426;background:#FDF3EF}
+.stat{font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-weight:400}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.live::before,.notebook tr.new td{animation:none}}
+
+
+</style>
+</head>
+<body>
+<header class="sim-header"><div class="wrap">
+  <div class="kicker">Physique 1 — Mécanique du point · <b>§ 1.3.4 Le produit vectoriel</b></div>
+  <h1>Produit scalaire et produit vectoriel</h1>
+</div></header>
+<main class="wrap">
+<section class="objectif"><div class="box">
+  <h2>Objectif de la simulation</h2>
+  <p>Visualiser dans l'espace deux vecteurs <i>a</i> et <i>b</i>, leur <b>produit scalaire</b> <i>a</i>·<i>b</i> = ‖<i>a</i>‖‖<i>b</i>‖cos α et leur <b>produit vectoriel</b> <i>a</i> ∧ <i>b</i>&nbsp;: un vecteur orthogonal au plan (<i>a</i>, <i>b</i>), formant un trièdre direct, de norme égale à l'aire du parallélogramme construit sur <i>a</i> et <i>b</i>.</p>
+</div></section>
+
+<div class="layout">
+  <div class="stage">
+    <div class="figure"><div class="plot tall" id="sc"></div><div class="cap">Scène 3D (glisser pour tourner). Parallélogramme construit sur <i>a</i> et <i>b</i>, projection de <i>b</i> sur <i>a</i> (tirets).</div></div>
+    <div class="row2">
+      <div class="figure"><div class="plot" id="pl"></div><div class="cap"><i>a</i>·<i>b</i> et ‖<i>a</i> ∧ <i>b</i>‖ en fonction de α.</div></div>
+      <table class="readout" id="ro"></table>
+    </div>
+  </div>
+  <aside class="panel">
+    <div class="group">
+      <h3>Vecteurs</h3>
+      <div class="ctrl"><label for="na">Norme ‖<i>a</i>‖</label><output for="na"></output><input type="range" id="na" min="0.5" max="3" step="0.1" value="2.2"></div>
+      <div class="ctrl"><label for="nb">Norme ‖<i>b</i>‖</label><output for="nb"></output><input type="range" id="nb" min="0.5" max="3" step="0.1" value="1.8"></div>
+      <div class="ctrl"><label for="al">Angle α entre <i>a</i> et <i>b</i></label><output for="al"></output><input type="range" id="al" min="0" max="180" step="1" value="60"></div>
+      <div class="ctrl"><label for="ps">Orientation du plan (<i>a</i>, <i>b</i>)</label><output for="ps"></output><input type="range" id="ps" min="0" max="90" step="1" value="0"></div>
+      <label class="check"><input type="checkbox" id="sw"> calculer <i>b</i> ∧ <i>a</i> au lieu de <i>a</i> ∧ <i>b</i></label>
+      <label class="check"><input type="checkbox" id="pr" checked> afficher la projection de <i>b</i> sur <i>a</i></label>
+    </div>
+    <div class="group">
+      <div class="eq"><i>a</i>·<i>b</i> = ‖<i>a</i>‖‖<i>b</i>‖ cos α<br>‖<i>a</i> ∧ <i>b</i>‖ = ‖<i>a</i>‖‖<i>b</i>‖ sin α</div>
+      <div class="btns"><button class="btn" id="reset">Réinitialiser</button></div>
+    </div>
+  </aside>
+</div>
+<section class="observe"><div class="box">
+  <h2>À observer</h2>
+  <ul>
+<li><i>a</i>·<i>b</i> est maximal pour α = 0, nul pour α = π/2 (vecteurs orthogonaux), négatif au-delà.</li>
+<li>‖<i>a</i> ∧ <i>b</i>‖ = ‖<i>a</i>‖‖<i>b</i>‖ sin α est nul pour des vecteurs colinéaires et maximal pour α = π/2.</li>
+<li><i>b</i> ∧ <i>a</i> = −<i>a</i> ∧ <i>b</i> : le produit vectoriel est anticommutatif.</li>
+  </ul>
+</div></section>
+</main>
+<footer class="wrap">Physique 1 · Partie 2 : Mécanique du point matériel — Filière BG · Prof. B. Raillani ·
+Faculté des Sciences d'Oujda, Université Mohammed Premier · 2026–2027</footer>
+<script>
+/* =====================================================================
+   Simulations — Physique 1 : Mécanique du point matériel (FS Oujda, filière BG)
+   Bibliothèque commune : formatage, contrôles, tracé de graphiques (canvas)
+   ===================================================================== */
+"use strict";
+
+/* ---------- Constantes du cours ---------- */
+const g0 = 9.81;               // m·s⁻² (pesanteur)
+const DEG = Math.PI / 180;
+
+const COL = {
+  main: "#8B4A2B", dark: "#5E301A", soft: "#B07A5C", light: "#F6EFE9", faint: "#FBF7F3",
+  rule: "#E2D2C6", grid: "#F0E7E0", ink: "#262626", muted: "#6E6A66",
+  hot: "#B03A2E", cold: "#2E648F", ok: "#3D7A4E", gold: "#B8892C", violet: "#6B5B95", gray: "#9A938D",
+  gas: "#F5EFE9"
+};
+const SERIES = [COL.main, COL.cold, COL.hot, COL.ok, COL.gold, COL.violet];
+
+/* ---------- DOM ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- Formatage français ---------- */
+const _nf = {};
+function fmt(x, dec = 2) {
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  if (Math.abs(x) < 0.5 * Math.pow(10, -dec)) x = 0;
+  const k = dec;
+  if (!_nf[k]) _nf[k] = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return _nf[k].format(x).replace(/-/g, "−").replace(/ /g, " ");
+}
+const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+const sup = s => String(s).split("").map(c => SUP[c] || c).join("");
+/** nombre avec `sig` chiffres significatifs, notation scientifique si besoin */
+function fmtS(x, sig = 3, lo = -2, hi = 5) {
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  if (x === 0) return "0";
+  const e = Math.floor(Math.log10(Math.abs(x)) + 1e-12);
+  if (e >= lo && e <= hi) return fmt(x, Math.max(0, sig - 1 - e));
+  const m = x / Math.pow(10, e);
+  return fmt(m, sig - 1) + " × 10" + sup(e);
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- Couleurs ---------- */
+function hex2rgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+function mix(c1, c2, t) {
+  const a = hex2rgb(c1), b = hex2rgb(c2);
+  return "rgb(" + a.map((v, i) => Math.round(lerp(v, b[i], t))).join(",") + ")";
+}
+/** échelle froid → neutre → chaud, t ∈ [0,1] */
+function tempColor(t) {
+  t = clamp(t, 0, 1);
+  return t < 0.5 ? mix(COL.cold, "#E9DED5", t / 0.5) : mix("#E9DED5", COL.hot, (t - 0.5) / 0.5);
+}
+function alpha(hex, a) { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; }
+
+/* ---------- Contrôles ---------- */
+/** Lie un curseur à son <output>. f : valeur → texte. Retourne l'élément. */
+function ctrl(id, f, onInput) {
+  const el = document.getElementById(id);
+  const out = document.querySelector(`output[for="${id}"]`);
+  const show = () => { if (out) out.textContent = f ? f(+el.value) : el.value; };
+  el.addEventListener("input", () => { show(); if (onInput) onInput(+el.value); });
+  el._show = show; show();
+  return el;
+}
+/** Contrôle segmenté : <div class="seg" id=…><button data-v=…> */
+function segmented(id, onChange) {
+  const box = document.getElementById(id);
+  const btns = $$("button", box);
+  const api = {
+    value: null,
+    set(v, silent) {
+      api.value = v;
+      btns.forEach(b => b.setAttribute("aria-pressed", b.dataset.v === String(v) ? "true" : "false"));
+      if (!silent && onChange) onChange(v);
+    }
+  };
+  btns.forEach(b => { b.type = "button"; b.addEventListener("click", () => api.set(b.dataset.v)); });
+  const def = (btns.find(b => b.hasAttribute("data-default")) || btns[0]).dataset.v;
+  api.default = def; api.set(def, true);
+  box._seg = api;
+  return api;
+}
+/** Remet tous les contrôles d'un conteneur à leur valeur initiale */
+function resetControls(root = document) {
+  $$("input[type=range],input[type=number]", root).forEach(el => { el.value = el.defaultValue; if (el._show) el._show(); });
+  $$("input[type=checkbox]", root).forEach(el => { el.checked = el.defaultChecked; });
+  $$("select", root).forEach(el => { const o = $$("option", el).find(o => o.defaultSelected) || el.options[0]; el.value = o.value; });
+  $$(".seg", root).forEach(b => { if (b._seg) b._seg.set(b._seg.default, true); });
+}
+
+/* ---------- Texte enrichi sur canvas ----------
+   |…| bascule l'italique ; _x ou _{…} indice ; ^x ou ^{…} exposant. */
+function richParse(s) {
+  const segs = []; let it = false, buf = "", i = 0;
+  const flush = () => { if (buf) segs.push({ t: buf, lvl: 0, it }); buf = ""; };
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "|") { flush(); it = !it; i++; continue; }
+    if ((ch === "_" || ch === "^") && i + 1 < s.length) {
+      flush(); const lvl = ch === "_" ? -1 : 1; i++;
+      let t;
+      if (s[i] === "{") { const j = s.indexOf("}", i); t = s.slice(i + 1, j); i = j + 1; } else { t = s[i]; i++; }
+      let sit = it;
+      if (t.startsWith("|") && t.endsWith("|")) { t = t.slice(1, -1); sit = true; }
+      segs.push({ t, lvl, it: sit }); continue;
+    }
+    buf += ch; i++;
+  }
+  flush(); return segs;
+}
+function richText(ctx, s, x, y, o = {}) {
+  const size = o.size || 13, fam = o.font || 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif';
+  const segs = richParse(String(s));
+  const font = (sg) => `${sg.it ? "italic " : ""}${o.bold ? "600 " : ""}${sg.lvl ? Math.round(size * 0.72) : size}px ${fam}`;
+  let w = 0; segs.forEach(sg => { ctx.font = font(sg); sg.w = ctx.measureText(sg.t).width; w += sg.w; });
+  let x0 = x; const al = o.align || "left";
+  if (al === "center") x0 -= w / 2; else if (al === "right") x0 -= w;
+  let yb = y; const base = o.base || "middle";
+  if (base === "middle") yb = y + size * 0.35; else if (base === "top") yb = y + size * 0.8;
+  ctx.save(); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  if (o.halo) { ctx.fillStyle = o.halo; ctx.fillRect(x0 - 3, yb - size * 0.85, w + 6, size * 1.25); }
+  ctx.fillStyle = o.color || COL.ink;
+  segs.forEach(sg => { ctx.font = font(sg); ctx.fillText(sg.t, x0, yb + (sg.lvl === -1 ? size * 0.28 : sg.lvl === 1 ? -size * 0.42 : 0)); x0 += sg.w; });
+  ctx.restore();
+  return w;
+}
+
+/* ---------- Primitives de dessin (pixels) ---------- */
+function arrow(ctx, x1, y1, x2, y2, o = {}) {
+  const c = o.color || COL.ink, w = o.width || 1.5, h = o.head || 8;
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = w; ctx.lineCap = "round";
+  if (o.dash) ctx.setLineDash(o.dash);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * h * 0.6, y2 - Math.sin(a) * h * 0.6); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38));
+  ctx.lineTo(x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function hatch(ctx, x, y, w, h, step = 6, color = COL.muted) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.beginPath();
+  for (let k = -h; k < w + h; k += step) { ctx.moveTo(x + k, y + h); ctx.lineTo(x + k + h, y); }
+  ctx.stroke(); ctx.restore();
+}
+
+/* ---------- Scène canvas (gestion DPR et redimensionnement) ---------- */
+class Scene {
+  constructor(container, draw) {
+    this.el = typeof container === "string" ? $(container) : container;
+    this.cv = document.createElement("canvas");
+    this.el.appendChild(this.cv);
+    this.ctx = this.cv.getContext("2d");
+    this.onDraw = draw || null;
+    this.W = 0; this.H = 0;
+    this._queued = false;
+    if (window.ResizeObserver) new ResizeObserver(() => this._resize()).observe(this.el);
+    else window.addEventListener("resize", () => this._resize());
+    this._resize();
+  }
+  _resize() {
+    const r = this.el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (r.width < 2 || r.height < 2) return;
+    this.W = r.width; this.H = r.height;
+    this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d);
+    this.ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.render();
+  }
+  update() { if (this._queued) return; this._queued = true; requestAnimationFrame(() => { this._queued = false; this.render(); }); }
+  render() { if (!this.W) return; this.ctx.clearRect(0, 0, this.W, this.H); if (this.onDraw) this.onDraw(this.ctx, this.W, this.H, this); }
+  /** position du pointeur en pixels CSS */
+  pointer(ev) { const r = this.cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+}
+
+/* ---------- Graphique ---------- */
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticks(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-9; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { list: out, step: s };
+}
+function decFor(step) { return Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); }
+
+class Plot extends Scene {
+  constructor(container, o = {}) {
+    super(container);
+    this.o = Object.assign({ xmin: 0, xmax: 1, ymin: 0, ymax: 1, xlabel: "", ylabel: "", grid: true, nx: 6, ny: 5,
+      xfmt: null, yfmt: null, padR: 18, padT: 26, padB: 40, minPadL: 40 }, o);
+    this.onDraw = null; this.onTop = null; this.onSetup = null;
+    this._resize();
+  }
+  set(o) { Object.assign(this.o, o); return this; }
+  get pl() { return this._pl || 48; }
+  X(x) { const o = this.o; return this.pl + (x - o.xmin) / (o.xmax - o.xmin) * (this.W - this.pl - o.padR); }
+  Y(y) { const o = this.o; return o.padT + (o.ymax - y) / (o.ymax - o.ymin) * (this.H - o.padT - o.padB); }
+  invX(px) { const o = this.o; return o.xmin + (px - this.pl) / (this.W - this.pl - o.padR) * (o.xmax - o.xmin); }
+  invY(py) { const o = this.o; return o.ymax - (py - o.padT) / (this.H - o.padT - o.padB) * (o.ymax - o.ymin); }
+  render() {
+    if (!this.W || !this.o) return;
+    if (this.onSetup) this.onSetup(this);
+    const c = this.ctx, o = this.o; c.clearRect(0, 0, this.W, this.H);
+    const nx = this.W < 380 ? Math.max(3, o.nx - 2) : o.nx, ny = this.H < 220 ? Math.max(3, o.ny - 1) : o.ny;
+    const tx = ticks(o.xmin, o.xmax, nx), ty = ticks(o.ymin, o.ymax, ny);
+    const xf = o.xfmt || (v => fmt(v, decFor(tx.step))), yf = o.yfmt || (v => fmt(v, decFor(ty.step)));
+    c.font = "12px system-ui, sans-serif";
+    let mw = 0; ty.list.forEach(v => mw = Math.max(mw, c.measureText(yf(v)).width));
+    this._pl = Math.max(o.minPadL, mw + 14);
+    const x0 = this.pl, x1 = this.W - o.padR, y0 = this.H - o.padB, y1 = o.padT;
+    // grille
+    if (o.grid) {
+      c.strokeStyle = COL.grid; c.lineWidth = 1; c.beginPath();
+      tx.list.forEach(v => { const X = Math.round(this.X(v)) + 0.5; c.moveTo(X, y0); c.lineTo(X, y1); });
+      ty.list.forEach(v => { const Y = Math.round(this.Y(v)) + 0.5; c.moveTo(x0, Y); c.lineTo(x1, Y); });
+      c.stroke();
+    }
+    // contenu
+    c.save(); c.beginPath(); c.rect(x0, y1 - 1, x1 - x0 + 1, y0 - y1 + 2); c.clip();
+    if (this.onDraw) this.onDraw(this);
+    c.restore();
+    // axes
+    c.strokeStyle = COL.ink; c.lineWidth = 1.1;
+    arrow(c, x0, y0, x1 + 10, y0, { color: COL.ink, width: 1.1, head: 7 });
+    arrow(c, x0, y0, x0, y1 - 12, { color: COL.ink, width: 1.1, head: 7 });
+    c.fillStyle = COL.muted; c.font = "12px system-ui, sans-serif";
+    c.textAlign = "center"; c.textBaseline = "top";
+    tx.list.forEach(v => { const X = this.X(v); if (X < x0 - 1 || X > x1 + 1) return; c.fillText(xf(v), X, y0 + 6); c.fillRect(X - 0.5, y0, 1, 4); });
+    c.textAlign = "right"; c.textBaseline = "middle";
+    ty.list.forEach(v => { const Y = this.Y(v); if (Y < y1 - 1 || Y > y0 + 1) return; c.fillText(yf(v), x0 - 7, Y); c.fillRect(x0 - 4, Y - 0.5, 4, 1); });
+    if (o.ylabel) richText(c, o.ylabel, x0 + 8, 10, { size: 13.5, align: "left", color: COL.ink });
+    if (o.xlabel) richText(c, o.xlabel, x1 + 8, y0 + 27, { size: 13.5, align: "right", color: COL.ink });
+    if (this.onTop) this.onTop(this);
+  }
+  /* --- tracés en coordonnées physiques --- */
+  _style(s = {}) {
+    const c = this.ctx; c.strokeStyle = s.color || COL.main; c.lineWidth = s.width || 2;
+    c.setLineDash(s.dash || []); c.globalAlpha = s.alpha == null ? 1 : s.alpha; c.lineJoin = "round"; c.lineCap = "round";
+  }
+  line(pts, s) {
+    if (!pts.length) return; const c = this.ctx; c.save(); this._style(s); c.beginPath();
+    let pen = false;
+    pts.forEach(p => { if (!p || !isFinite(p[1]) || !isFinite(p[0])) { pen = false; return; }
+      const X = this.X(p[0]), Y = clamp(this.Y(p[1]), -1e4, 1e4); pen ? c.lineTo(X, Y) : c.moveTo(X, Y); pen = true; });
+    c.stroke(); c.restore();
+  }
+  fn(f, a, b, s, n = 240) { const pts = []; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; pts.push([x, f(x)]); } this.line(pts, s); return pts; }
+  area(pts, base, s = {}) {
+    if (pts.length < 2) return; const c = this.ctx; c.save(); c.beginPath();
+    c.moveTo(this.X(pts[0][0]), this.Y(base));
+    pts.forEach(p => c.lineTo(this.X(p[0]), this.Y(p[1])));
+    c.lineTo(this.X(pts[pts.length - 1][0]), this.Y(base)); c.closePath();
+    c.fillStyle = s.fill || alpha(COL.main, 0.16); c.fill();
+    if (s.hatch) { c.clip(); c.strokeStyle = s.hatch; c.lineWidth = 0.8; c.beginPath();
+      for (let k = -this.H; k < this.W + this.H; k += 7) { c.moveTo(k, this.H); c.lineTo(k + this.H, 0); } c.stroke(); }
+    c.restore();
+  }
+  poly(pts, s = {}) {
+    const c = this.ctx; c.save(); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1])));
+    c.closePath(); c.fillStyle = s.fill || alpha(COL.main, 0.16); c.fill(); c.restore();
+  }
+  dot(x, y, s = {}) {
+    const c = this.ctx, X = this.X(x), Y = this.Y(y); c.save(); c.beginPath(); c.arc(X, Y, s.r || 4.5, 0, 2 * Math.PI);
+    c.fillStyle = s.fill || s.color || COL.main; c.fill();
+    c.lineWidth = s.lw || 1.5; c.strokeStyle = s.stroke || "#fff"; c.stroke(); c.restore();
+  }
+  guide(x, y, s = {}) {
+    const c = this.ctx; c.save(); c.strokeStyle = s.color || COL.muted; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath();
+    if (s.v !== false) { c.moveTo(this.X(x), this.Y(this.o.ymin)); c.lineTo(this.X(x), this.Y(y)); }
+    if (s.h !== false) { c.moveTo(this.X(this.o.xmin), this.Y(y)); c.lineTo(this.X(x), this.Y(y)); }
+    c.stroke(); c.restore();
+  }
+  hline(y, s = {}) { this.line([[this.o.xmin, y], [this.o.xmax, y]], Object.assign({ color: COL.muted, width: 1, dash: [5, 4] }, s)); }
+  vline(x, s = {}) { this.line([[x, this.o.ymin], [x, this.o.ymax]], Object.assign({ color: COL.muted, width: 1, dash: [5, 4] }, s)); }
+  text(x, y, str, s = {}) { return richText(this.ctx, str, this.X(x) + (s.dx || 0), this.Y(y) + (s.dy || 0), s); }
+  /** flèche de sens de parcours au milieu d'une polyligne */
+  dirArrow(pts, frac = 0.5, s = {}) {
+    if (pts.length < 3) return; const i = clamp(Math.floor(pts.length * frac), 1, pts.length - 2);
+    const a = pts[i - 1], b = pts[i + 1]; const X1 = this.X(a[0]), Y1 = this.Y(a[1]), X2 = this.X(b[0]), Y2 = this.Y(b[1]);
+    const L = Math.hypot(X2 - X1, Y2 - Y1); if (L < 1e-6) return;
+    const ux = (X2 - X1) / L, uy = (Y2 - Y1) / L, mx = this.X(pts[i][0]), my = this.Y(pts[i][1]);
+    arrow(this.ctx, mx - ux * 6, my - uy * 6, mx + ux * 6, my + uy * 6, { color: s.color || COL.main, width: 0.1, head: s.head || 10 });
+  }
+  /** légende (dans le cadre, coin haut droit par défaut) */
+  legend(items, pos = "tr") {
+    const c = this.ctx; c.save(); c.font = "12.5px system-ui, sans-serif";
+    const w = Math.max(...items.map(it => c.measureText(it.label.replace(/[|_^{}]/g, "")).width)) + 40, h = items.length * 18 + 8;
+    const x = pos.includes("r") ? this.W - this.o.padR - w - 6 : this.pl + 8, y = pos.includes("t") ? this.o.padT + 4 : this.H - this.o.padB - h - 6;
+    c.fillStyle = "rgba(255,255,255,0.9)"; c.strokeStyle = COL.rule; c.lineWidth = 1; roundRect(c, x, y, w, h, 4); c.fill(); c.stroke();
+    items.forEach((it, i) => {
+      const yy = y + 13 + i * 18; c.strokeStyle = it.color; c.lineWidth = it.width || 2.2; c.setLineDash(it.dash || []);
+      c.beginPath(); c.moveTo(x + 8, yy); c.lineTo(x + 28, yy); c.stroke(); c.setLineDash([]);
+      if (it.dot) { c.fillStyle = it.color; c.beginPath(); c.arc(x + 18, yy, 3.5, 0, 7); c.fill(); }
+      richText(c, it.label, x + 34, yy, { size: 12.5, font: "system-ui, sans-serif", color: COL.ink });
+    });
+    c.restore();
+  }
+}
+
+/* ---------- Boucle d'animation ---------- */
+function loop(step) {
+  let id = null, last = 0;
+  const api = {
+    running: false,
+    start() { if (api.running) return; api.running = true; last = performance.now();
+      const f = (t) => { if (!api.running) return; const dt = Math.min(0.05, (t - last) / 1000); last = t; step(dt, t); id = requestAnimationFrame(f); };
+      id = requestAnimationFrame(f); },
+    stop() { api.running = false; if (id) cancelAnimationFrame(id); id = null; },
+    toggle() { api.running ? api.stop() : api.start(); }
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && api.running) { api.stop(); api._paused = true; } else if (!document.hidden && api._paused) { api._paused = false; api.start(); } });
+  return api;
+}
+
+/* ---------- Glisser sur un graphique ---------- */
+function draggable(plot, { hit, move, end }) {
+  let active = null;
+  plot.cv.addEventListener("pointerdown", ev => {
+    const [px, py] = plot.pointer(ev); const h = hit(px, py);
+    if (h !== null && h !== undefined && h !== false) { active = h; plot.cv.setPointerCapture(ev.pointerId); ev.preventDefault(); move(active, plot.invX(px), plot.invY(py)); }
+  });
+  plot.cv.addEventListener("pointermove", ev => {
+    const [px, py] = plot.pointer(ev);
+    if (active !== null) { move(active, plot.invX(px), plot.invY(py)); return; }
+    plot.cv.style.cursor = (hit(px, py) !== null && hit(px, py) !== false && hit(px, py) !== undefined) ? "grab" : "default";
+  });
+  const stop = () => { if (active !== null && end) end(active); active = null; };
+  plot.cv.addEventListener("pointerup", stop); plot.cv.addEventListener("pointercancel", stop);
+}
+
+/* ---------- Intégration numérique (méthode de Simpson) ---------- */
+function simpson(f, a, b, n = 400) {
+  if (a === b) return 0; if (n % 2) n++; const h = (b - a) / n; let s = f(a) + f(b);
+  for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+  return s * h / 3;
+}
+
+/* ---------- Cylindre vertical fermé par un piston (schéma commun) ----------
+   (x, y) : coin haut gauche de la zone ; w, h : dimensions ; frac ∈ ]0,1] : hauteur du gaz / h.
+   o : { gas, weight, blocked, insulated, bath, heater, label, rod } */
+function drawCylinder(c, x, y, w, h, frac, o = {}) {
+  const wall = o.insulated ? 9 : 4, ph = 12, gy = y + h - frac * h;
+  // bain thermostaté / source
+  if (o.bath) { c.fillStyle = alpha(o.bath, 0.13); roundRect(c, x - 18, y + h * 0.25, w + 36, h * 0.75 + 16, 6); c.fill();
+    c.strokeStyle = alpha(o.bath, 0.5); c.lineWidth = 1; c.stroke(); }
+  if (o.heater) { const fx = x + w / 2, fy = y + h + 14; c.fillStyle = alpha(COL.hot, 0.85);
+    for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(fx + k * 16 - 6, fy + 10); c.quadraticCurveTo(fx + k * 16 - 7, fy - 2, fx + k * 16, fy - 10);
+      c.quadraticCurveTo(fx + k * 16 + 7, fy - 2, fx + k * 16 + 6, fy + 10); c.closePath(); c.fill(); } }
+  // gaz
+  c.fillStyle = o.gas || COL.gas; c.fillRect(x, gy, w, y + h - gy);
+  // parois
+  if (o.insulated) { hatch(c, x - wall, y, wall, h + wall, 5, COL.soft); hatch(c, x + w, y, wall, h + wall, 5, COL.soft); hatch(c, x - wall, y + h, w + 2 * wall, wall, 5, COL.soft); }
+  c.strokeStyle = COL.dark; c.lineWidth = 2; c.beginPath();
+  c.moveTo(x, y - 4); c.lineTo(x, y + h); c.lineTo(x + w, y + h); c.lineTo(x + w, y - 4); c.stroke();
+  // piston
+  c.fillStyle = COL.main; c.fillRect(x + 1, gy - ph, w - 2, ph);
+  if (o.rod !== false) { c.fillStyle = COL.soft; c.fillRect(x + w / 2 - 3, Math.min(y - 8, gy - ph - 20), 6, Math.max(0, gy - ph - Math.min(y - 8, gy - ph - 20))); }
+  if (o.weight) { const mw = w * 0.45, mh = 18; c.fillStyle = COL.dark; roundRect(c, x + w / 2 - mw / 2, gy - ph - mh, mw, mh, 3); c.fill();
+    richText(c, o.weight === true ? "masse" : o.weight, x + w / 2, gy - ph - mh / 2, { size: 11, align: "center", color: "#fff", font: "system-ui, sans-serif" }); }
+  if (o.blocked) { c.fillStyle = COL.ink; [[x - 10, gy - ph - 5], [x + w - 2, gy - ph - 5]].forEach(([a, b]) => c.fillRect(a, b, 12, 4));
+    [[x - 10, gy + 1], [x + w - 2, gy + 1]].forEach(([a, b]) => c.fillRect(a, b, 12, 4)); }
+  if (o.label) richText(c, o.label, x + w / 2, (gy + y + h) / 2, { size: 14, align: "center", color: COL.dark });
+  return gy - ph;
+}
+/* Petit manomètre à aiguille : valeur v sur [0, vmax] */
+function drawGauge(c, cx, cy, r, v, vmax, label) {
+  c.save(); c.fillStyle = "#fff"; c.strokeStyle = COL.dark; c.lineWidth = 1.6; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+  c.strokeStyle = COL.muted; c.lineWidth = 1;
+  for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * k / 10; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); c.lineTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92); c.stroke(); }
+  const a = a0 + (a1 - a0) * clamp(v / vmax, 0, 1);
+  c.strokeStyle = COL.hot; c.lineWidth = 2; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); c.stroke();
+  c.fillStyle = COL.dark; c.beginPath(); c.arc(cx, cy, 2.5, 0, 7); c.fill();
+  if (label) richText(c, label, cx, cy + r + 13, { size: 12, align: "center", color: COL.ink });
+  c.restore();
+}
+/* Thermomètre vertical : t ∈ [0,1] */
+function drawThermo(c, x, y, h, t, label) {
+  h = Math.max(24, h); c.save(); const w = 8; c.fillStyle = "#fff"; c.strokeStyle = COL.dark; c.lineWidth = 1.2;
+  roundRect(c, x - w / 2, y, w, h, 4); c.fill(); c.stroke();
+  c.beginPath(); c.arc(x, y + h + 6, 8, 0, 7); c.fillStyle = COL.hot; c.fill(); c.stroke();
+  const lh = clamp(t, 0, 1) * (h - 6); c.fillStyle = COL.hot; c.fillRect(x - 2, y + h - lh, 4, lh + 2);
+  if (label) richText(c, label, x, y - 10, { size: 12, align: "center", color: COL.ink });
+  c.restore();
+}
+
+/* =====================================================================
+   Outils du laboratoire numérique
+   ===================================================================== */
+
+/** Régression linéaire y = a x + b ; renvoie aussi R² et les incertitudes-types */
+function linreg(xs, ys) {
+  const n = xs.length; if (n < 2) return null;
+  let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+  const mx = sx / n, my = sy / n; let sxx = 0, sxy = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  if (sxx === 0) return null;
+  const a = sxy / sxx, b = my - a * mx, ssr = Math.max(0, syy - a * sxy);
+  const s2 = n > 2 ? ssr / (n - 2) : 0;
+  return { a, b, r2: syy > 0 ? 1 - ssr / syy : 1, sa: Math.sqrt(s2 / sxx), sb: Math.sqrt(s2 * (1 / n + mx * mx / sxx)), n };
+}
+/** Moyenne par blocs (séries temporelles corrélées) : moyenne ± incertitude-type */
+class BlockMean {
+  constructor(block = 0.5) { this.block = block; this.reset(); }
+  reset() { this.blocks = []; this.acc = 0; this.w = 0; }
+  push(v, dt) { if (!isFinite(v)) return; this.acc += v * dt; this.w += dt; if (this.w >= this.block) { this.blocks.push(this.acc / this.w); this.acc = 0; this.w = 0; if (this.blocks.length > 400) this.blocks.shift(); } }
+  get n() { return this.blocks.length; }
+  get mean() { const b = this.blocks; if (!b.length) return this.w ? this.acc / this.w : NaN; return b.reduce((s, x) => s + x, 0) / b.length; }
+  get sem() { const b = this.blocks, n = b.length; if (n < 3) return NaN; const m = this.mean; let s = 0; b.forEach(x => s += (x - m) * (x - m)); return Math.sqrt(s / (n - 1) / n); }
+}
+/** valeur ± incertitude avec un nombre de décimales adapté à l'incertitude */
+function pm(v, u, unit = "") {
+  if (!isFinite(v)) return "—";
+  if (!isFinite(u) || u <= 0 || u < Math.abs(v) * 1e-6) return fmtS(v, 4) + unit;
+  const e = Math.floor(Math.log10(Math.max(Math.abs(v), u))), sc = (e < -2 || e > 4) ? e : 0;
+  const vv = v / Math.pow(10, sc), uu = u / Math.pow(10, sc);
+  const eu = Math.floor(Math.log10(uu)), d = clamp(-eu + (uu / Math.pow(10, eu) < 2 ? 1 : 0), 0, 6);
+  const t = fmt(vv, d) + " ± " + fmt(uu, d);
+  return sc ? "(" + t + ")\u2009×\u200910" + sup(sc) + unit : t + unit;
+}
+
+/** Jauge d'écart au modèle idéal (valeur de référence au centre) */
+class Meter {
+  constructor(el, o = {}) {
+    this.el = typeof el === "string" ? $(el) : el;
+    this.o = Object.assign({ label: "", ref: 1, span: 0.5, tol: 0.02, fmt: v => fmt(v, 3), left: "", right: "" }, o);
+    this.el.classList.add("meter");
+    this.el.innerHTML = `<div class="lab"><span>${this.o.label}</span><b>—</b></div><div class="track"><div class="mid"></div><div class="err"></div><div class="mk"></div></div><div class="ends"><span>${this.o.left || fmt(this.o.ref - this.o.span, 2)}</span><span>${fmt(this.o.ref, 2)}</span><span>${this.o.right || fmt(this.o.ref + this.o.span, 2)}</span></div>`;
+  }
+  set(v, u) {
+    const o = this.o, pos = x => clamp(50 + 50 * (x - o.ref) / o.span, 0, 100);
+    $(".mk", this.el).style.left = pos(v) + "%";
+    const e = $(".err", this.el);
+    if (isFinite(u) && u > 0) { e.style.display = "block"; e.style.left = pos(v - 2 * u) + "%"; e.style.width = (pos(v + 2 * u) - pos(v - 2 * u)) + "%"; } else e.style.display = "none";
+    const b = $("b", this.el); b.textContent = isFinite(v) ? (isFinite(u) && u > 0 ? pm(v, u) : o.fmt(v)) : "—";
+    const dev = Math.abs(v - o.ref) - (isFinite(u) ? 2 * u : 0);
+    b.style.color = !isFinite(v) ? COL.muted : dev <= o.tol ? COL.ok : dev <= 4 * o.tol ? COL.gold : COL.hot;
+  }
+}
+/** Verdict : compatible ou non avec le modèle (écart comparé à 2 incertitudes) */
+function verdict(el, v, ref, u, txtOk, txtKo, tol = 0) {
+  el = typeof el === "string" ? $(el) : el; if (!isFinite(v)) { el.className = "verdict"; el.textContent = "Mesure en cours…"; return; }
+  const ok = Math.abs(v - ref) <= Math.max(2 * (u || 0), tol);
+  el.className = "verdict " + (ok ? "ok" : "warn"); el.innerHTML = ok ? txtOk : txtKo;
+}
+
+/** Interrupteurs d'hypothèses : <label class="hyp"><input class="switch" …><span class="t">…</span><span class="d">…</span></label> */
+function hypotheses(root, onChange) {
+  const box = typeof root === "string" ? $(root) : root;
+  $$(".hyp", box).forEach(h => {
+    const inp = $("input", h); const upd = () => h.classList.toggle("off", !inp.checked);
+    inp.addEventListener("change", () => { upd(); onChange && onChange(inp.id, inp.checked); });
+    upd(); inp._sync = upd;
+  });
+}
+function syncHyp() { $$(".hyp input").forEach(i => i._sync && i._sync()); }
+
+/** Carnet de mesures : tableau, export CSV (séparateur ;, virgule décimale) */
+class Notebook {
+  constructor(el, cols, o = {}) {
+    this.el = typeof el === "string" ? $(el) : el; this.cols = cols; this.rows = []; this.o = o;
+    this.el.classList.add("notebook");
+    this.el.innerHTML = `<div class="head"><h2>${o.title || "Carnet de mesures"}</h2><div class="btns">
+      ${o.noRecord ? "" : '<button class="btn primary sm" data-a="rec">＋ Enregistrer la mesure</button>'}
+      <button class="btn sm" data-a="csv">Exporter (CSV)</button><button class="btn sm" data-a="clr">Effacer</button></div></div>
+      ${o.hint ? `<div class="note" style="margin-bottom:6px">${o.hint}</div>` : ""}
+      <div class="scroll"><table><thead><tr><th>n°</th>${cols.map(c => `<th>${c.label}</th>`).join("")}</tr></thead><tbody></tbody></table></div>`;
+    $$("button", this.el).forEach(b => b.addEventListener("click", () => {
+      const a = b.dataset.a; if (a === "rec" && o.onRecord) o.onRecord(); if (a === "csv") this.csv(); if (a === "clr") this.clear();
+    }));
+    this.render();
+  }
+  add(row) { this.rows.push(row); this.render(true); if (this.o.onChange) this.o.onChange(this.rows); }
+  clear() { this.rows = []; this.render(); if (this.o.onChange) this.o.onChange(this.rows); }
+  render(fresh) {
+    const tb = $("tbody", this.el);
+    if (!this.rows.length) { tb.innerHTML = `<tr><td colspan="${this.cols.length + 1}" class="empty">Aucune mesure enregistrée.</td></tr>`; return; }
+    tb.innerHTML = this.rows.map((r, i) => `<tr${fresh && i === this.rows.length - 1 ? ' class="new"' : ""}><td>${i + 1}</td>${this.cols.map(c => `<td>${c.f ? c.f(r[c.k], r) : r[c.k]}</td>`).join("")}</tr>`).join("");
+    const sc = $(".scroll", this.el); sc.scrollTop = sc.scrollHeight;
+  }
+  csv() {
+    const esc = s => '"' + String(s).replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/"/g, '""') + '"';
+    const num = v => typeof v === "number" ? String(+v.toPrecision(8)).replace(".", ",") : esc(v);
+    const lines = [["n°", ...this.cols.map(c => c.csv || c.label)].map(esc).join(";")];
+    this.rows.forEach((r, i) => lines.push([i + 1, ...this.cols.map(c => num(r[c.k]))].join(";")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (this.o.file || "mesures") + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+}
+/** Curseurs verticaux de mesure sur un graphique (outil de lecture) */
+class Cursors {
+  constructor(plot, xs, o = {}) {
+    this.p = plot; this.x = xs.slice(); this.o = o;
+    draggable(plot, {
+      hit: (px) => { let best = null, d = 14; this.x.forEach((x, i) => { const e = Math.abs(px - plot.X(x)); if (e < d) { d = e; best = i; } }); return best; },
+      move: (i, x) => { this.x[i] = clamp(x, plot.o.xmin, plot.o.xmax); if (o.onMove) o.onMove(this.x); plot.update(); }
+    });
+  }
+  draw(p, f) {
+    const c = p.ctx; this.x.forEach((x, i) => {
+      const X = p.X(x); c.save(); c.strokeStyle = this.o.color || COL.violet; c.lineWidth = 1.5; c.setLineDash([5, 3]);
+      c.beginPath(); c.moveTo(X, p.o.padT); c.lineTo(X, p.H - p.o.padB); c.stroke(); c.setLineDash([]);
+      c.fillStyle = this.o.color || COL.violet; roundRect(c, X - 11, p.o.padT - 2, 22, 16, 4); c.fill();
+      richText(c, String(i + 1), X, p.o.padT + 6, { size: 11, align: "center", color: "#fff", font: "system-ui, sans-serif", bold: true });
+      if (f) { const y = f(x); if (isFinite(y)) p.dot(x, y, { r: 4, fill: this.o.color || COL.violet }); }
+      c.restore();
+    });
+  }
+}
+/** bruit gaussien (instrument de mesure) */
+function randn() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+
+/* =====================================================================
+   Outils de mécanique : vecteurs 2D/3D et vue 3D orientable
+   ===================================================================== */
+const V3 = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: a => Math.hypot(a[0], a[1], a[2]),
+  unit: a => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; }
+};
+/** Vue 3D orthographique ; glisser pour tourner la scène (azimut, élévation). */
+class View3D extends Scene {
+  constructor(container, o = {}) {
+    super(container);
+    this.az = o.az == null ? 25 : o.az; this.elv = o.el == null ? 22 : o.el; this.zoom = o.zoom || 1; this.span = o.span || 5;
+    this.oy = o.oy || 0.1;
+    let drag = null;
+    this.cv.style.cursor = "grab";
+    this.cv.addEventListener("pointerdown", ev => { drag = [ev.clientX, ev.clientY, this.az, this.elv]; this.cv.setPointerCapture(ev.pointerId); this.cv.style.cursor = "grabbing"; });
+    this.cv.addEventListener("pointermove", ev => { if (!drag) return; this.az = drag[2] - (ev.clientX - drag[0]) * 0.5; this.elv = clamp(drag[3] + (ev.clientY - drag[1]) * 0.4, -5, 89); this.update(); });
+    const up = () => { drag = null; this.cv.style.cursor = "grab"; };
+    this.cv.addEventListener("pointerup", up); this.cv.addEventListener("pointercancel", up);
+    this._resize();
+  }
+  get s() { return Math.min(this.W, this.H) / this.span * this.zoom; }
+  /** projection : [px, py, profondeur] */
+  P(p) {
+    const a = this.az * DEG, e = this.elv * DEG, [x, y, z] = p;
+    const X = -Math.sin(a) * x + Math.cos(a) * y;
+    const Y = -Math.cos(a) * Math.sin(e) * x - Math.sin(a) * Math.sin(e) * y + Math.cos(e) * z;
+    const D = Math.cos(e) * Math.cos(a) * x + Math.cos(e) * Math.sin(a) * y + Math.sin(e) * z;
+    return [this.W / 2 + this.s * X, this.H * (0.5 + this.oy) - this.s * Y, D];
+  }
+  /** direction vers l'observateur */
+  get eye() { const a = this.az * DEG, e = this.elv * DEG; return [Math.cos(e) * Math.cos(a), Math.cos(e) * Math.sin(a), Math.sin(e)]; }
+  line(pts, s = {}) {
+    const c = this.ctx; c.save(); c.strokeStyle = s.color || COL.ink; c.lineWidth = s.width || 1.5; c.setLineDash(s.dash || []);
+    c.globalAlpha = s.alpha == null ? 1 : s.alpha; c.lineJoin = c.lineCap = "round";
+    c.beginPath(); pts.forEach((p, i) => { const q = this.P(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); c.restore();
+  }
+  poly(pts, s = {}) {
+    const c = this.ctx; c.save(); c.beginPath(); pts.forEach((p, i) => { const q = this.P(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+    c.closePath(); c.fillStyle = s.fill || alpha(COL.main, 0.18); c.fill(); if (s.stroke) { c.strokeStyle = s.stroke; c.lineWidth = s.width || 1; c.stroke(); } c.restore();
+  }
+  arrow(p, q, s = {}) { const a = this.P(p), b = this.P(q); if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2) return; arrow(this.ctx, a[0], a[1], b[0], b[1], { color: s.color || COL.main, width: s.width || 2.2, head: s.head || 10, dash: s.dash }); }
+  text(p, str, s = {}) { const q = this.P(p); return richText(this.ctx, str, q[0] + (s.dx || 0), q[1] + (s.dy || 0), Object.assign({ size: 14 }, s)); }
+  dot(p, s = {}) { const q = this.P(p), c = this.ctx; c.save(); c.beginPath(); c.arc(q[0], q[1], s.r || 4.5, 0, 7); c.fillStyle = s.fill || COL.ink; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke(); c.restore(); }
+  axes(L = 2.2, o = {}) {
+    [[[L, 0, 0], "|x|"], [[0, L, 0], "|y|"], [[0, 0, L], "|z|"]].forEach(([v, n]) => { this.arrow([0, 0, 0], v, { color: COL.ink, width: 1.3, head: 8 }); this.text(V3.mul(v, 1.08), n, { color: COL.ink, align: "center" }); });
+    if (o.O !== false) this.text([0, 0, 0], "|O|", { dx: -12, dy: 8, color: COL.ink });
+  }
+}
+/** Écran 2D en coordonnées physiques (repère orthonormé, origine réglable) */
+class Stage2D extends Scene {
+  constructor(container, o = {}) { super(container); this.o = Object.assign({ span: 10, cx: 0, cy: 0 }, o); this._resize(); }
+  get s() { return Math.min(this.W, this.H) / this.o.span; }
+  X(x) { return this.W / 2 + (x - this.o.cx) * this.s; }
+  Y(y) { return this.H / 2 - (y - this.o.cy) * this.s; }
+  line(pts, s = {}) { const c = this.ctx; c.save(); c.strokeStyle = s.color || COL.ink; c.lineWidth = s.width || 1.5; c.setLineDash(s.dash || []); c.globalAlpha = s.alpha == null ? 1 : s.alpha;
+    c.lineJoin = c.lineCap = "round"; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(this.X(p[0]), this.Y(p[1])) : c.moveTo(this.X(p[0]), this.Y(p[1]))); c.stroke(); c.restore(); }
+  arrow(p, v, s = {}) { const x1 = this.X(p[0]), y1 = this.Y(p[1]), x2 = this.X(p[0] + v[0]), y2 = this.Y(p[1] + v[1]); if (Math.hypot(x2 - x1, y2 - y1) < 2) return; arrow(this.ctx, x1, y1, x2, y2, { color: s.color || COL.main, width: s.width || 2.2, head: s.head || 10, dash: s.dash }); }
+  text(p, str, s = {}) { return richText(this.ctx, str, this.X(p[0]) + (s.dx || 0), this.Y(p[1]) + (s.dy || 0), Object.assign({ size: 14 }, s)); }
+  dot(p, s = {}) { const c = this.ctx; c.save(); c.beginPath(); c.arc(this.X(p[0]), this.Y(p[1]), s.r || 5, 0, 7); c.fillStyle = s.fill || COL.ink; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke(); c.restore(); }
+  axes(o = {}) { const sx = this.o.span * this.W / Math.min(this.W, this.H) / 2, sy = this.o.span * this.H / Math.min(this.W, this.H) / 2;
+    const x0 = this.o.cx - sx * 0.95, x1 = this.o.cx + sx * 0.92, y0 = this.o.cy - sy * 0.92, y1 = this.o.cy + sy * 0.9;
+    if (o.grid !== false) { const c = this.ctx; c.save(); c.strokeStyle = COL.grid; c.lineWidth = 1; c.beginPath();
+      for (let x = Math.ceil(x0); x <= x1; x++) { c.moveTo(this.X(x), this.Y(y0)); c.lineTo(this.X(x), this.Y(y1)); }
+      for (let y = Math.ceil(y0); y <= y1; y++) { c.moveTo(this.X(x0), this.Y(y)); c.lineTo(this.X(x1), this.Y(y)); } c.stroke(); c.restore(); }
+    arrow(this.ctx, this.X(x0), this.Y(0), this.X(x1), this.Y(0), { color: COL.ink, width: 1.1, head: 7 });
+    arrow(this.ctx, this.X(0), this.Y(y0), this.X(0), this.Y(y1), { color: COL.ink, width: 1.1, head: 7 });
+    richText(this.ctx, o.xl || "|x|", this.X(x1) - 4, this.Y(0) + 13, { align: "right", size: 14 });
+    richText(this.ctx, o.yl || "|y|", this.X(0) + 8, this.Y(y1) + 6, { size: 14 });
+    richText(this.ctx, "|O|", this.X(0) - 6, this.Y(0) + 12, { align: "right", size: 13 }); }
+}
+/** dérivées numériques d'une fonction vectorielle du temps */
+function deriv(f, t, h = 1e-4) { const a = f(t + h), b = f(t - h), c = f(t); return { p: c, v: a.map((x, i) => (x - b[i]) / (2 * h)), a: a.map((x, i) => (x - 2 * c[i] + b[i]) / (h * h)) }; }
+
+</script>
+<script>
+"use strict";
+const sna = ctrl("na", v => fmt(v, 1)), snb = ctrl("nb", v => fmt(v, 1)), sal = ctrl("al", v => v + "°"), sps = ctrl("ps", v => v + "°");
+function vecs() {
+  const A = +sna.value, B = +snb.value, al = +sal.value * DEG, ps = +sps.value * DEG;
+  const a = [A, 0, 0];
+  const b = [B * Math.cos(al), B * Math.sin(al) * Math.cos(ps), B * Math.sin(al) * Math.sin(ps)];
+  const c = $("#sw").checked ? V3.cross(b, a) : V3.cross(a, b);
+  return { a, b, c, A, B, al };
+}
+const sc = new View3D("#sc", { span: 7.5, az: 30, el: 22, oy: 0.12 });
+sc.onDraw = () => {
+  const { a, b, c } = vecs();
+  sc.axes(2.6);
+  sc.poly([[0, 0, 0], a, V3.add(a, b), b], { fill: alpha(COL.main, 0.16), stroke: alpha(COL.main, 0.5) });
+  sc.line([a, V3.add(a, b), b], { color: COL.main, width: 1, dash: [5, 4] });
+  if ($("#pr").checked) { const pa = [b[0], 0, 0]; sc.line([b, pa], { color: COL.muted, width: 1.2, dash: [4, 4] }); sc.arrow([0, 0, 0], pa, { color: COL.gold, width: 3, head: 0.1 }); }
+  sc.arrow([0, 0, 0], a, { color: COL.main, width: 2.8 }); sc.text(V3.mul(a, 1.1), "|a|", { color: COL.main, size: 17, align: "center" });
+  sc.arrow([0, 0, 0], b, { color: COL.cold, width: 2.8 }); sc.text(V3.add(b, V3.mul(V3.unit(b), 0.3)), "|b|", { color: COL.cold, size: 17, align: "center" });
+  sc.arrow([0, 0, 0], c, { color: COL.hot, width: 3 });
+  if (V3.norm(c) > 0.05) sc.text(V3.add(c, V3.mul(V3.unit(c), 0.35)), $("#sw").checked ? "|b| ∧ |a|" : "|a| ∧ |b|", { color: COL.hot, size: 16, align: "center" });
+};
+const pl = new Plot("#pl", { xmin: 0, xmax: 180, ymin: -10, ymax: 10, xlabel: "α (°)", ylabel: "", nx: 6 });
+pl.onSetup = p => { const { A, B } = vecs(); const m = Math.max(1, A * B) * 1.1; p.set({ ymin: -m, ymax: m }); };
+pl.onDraw = p => { const { A, B, al } = vecs();
+  p.hline(0, { color: COL.ink, dash: [] });
+  p.fn(x => A * B * Math.cos(x * DEG), 0, 180, { color: COL.gold, width: 2.2 });
+  p.fn(x => A * B * Math.sin(x * DEG), 0, 180, { color: COL.hot, width: 2.2 });
+  p.dot(al / DEG, A * B * Math.cos(al), { fill: COL.gold }); p.dot(al / DEG, A * B * Math.sin(al), { fill: COL.hot }); };
+pl.onTop = p => p.legend([{ label: "|a|·|b|", color: COL.gold }, { label: "‖|a| ∧ |b|‖", color: COL.hot }]);
+function upd() {
+  const { a, b, c, A, B, al } = vecs();
+  const f = v => "(" + v.map(x => fmt(x, 2)).join(" ; ") + ")";
+  $("#ro").innerHTML = `<tr><th>Grandeur</th><th>Valeur</th></tr>
+   <tr><td>Composantes de <i>a</i></td><td>${f(a)}</td></tr><tr><td>Composantes de <i>b</i></td><td>${f(b)}</td></tr>
+   <tr><td><i>a</i>·<i>b</i> = <i>a<sub>x</sub>b<sub>x</sub></i> + <i>a<sub>y</sub>b<sub>y</sub></i> + <i>a<sub>z</sub>b<sub>z</sub></i></td><td>${fmt(V3.dot(a, b), 3)}</td></tr>
+   <tr><td>${$("#sw").checked ? "<i>b</i> ∧ <i>a</i>" : "<i>a</i> ∧ <i>b</i>"}</td><td>${f(c)}</td></tr>
+   <tr><td>‖produit vectoriel‖ / aire du parallélogramme</td><td>${fmt(V3.norm(c), 3)} / ${fmt(A * B * Math.sin(al), 3)}</td></tr>
+   <tr><td>Vérification : (<i>a</i> ∧ <i>b</i>)·<i>a</i> et (<i>a</i> ∧ <i>b</i>)·<i>b</i></td><td>${fmt(V3.dot(c, a), 3)} et ${fmt(V3.dot(c, b), 3)}</td></tr>`;
+  sc.update(); pl.update();
+}
+["na", "nb", "al", "ps"].forEach(id => $("#" + id).addEventListener("input", upd));
+["sw", "pr"].forEach(id => $("#" + id).addEventListener("change", upd));
+$("#reset").addEventListener("click", () => { resetControls(); sc.az = 30; sc.elv = 22; upd(); });
+upd();
+</script>
+</body>
+</html>
